@@ -1,6 +1,12 @@
 import sys
 import os
 
+import logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 # Add parent directory to path to import plot_style
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from plot_style import set_tufte_defaults, apply_tufte_style, save_tufte_figure, COLORS
@@ -33,16 +39,16 @@ from tda_utils import setup_tufte_plot, TufteColors
 
 
 
-print("=" * 70)
-print("Blog 29: Ore Body Geomodeling - Visualizations")
-print("=" * 70)
+logger.info("=" * 70)
+logger.info("Blog 29: Ore Body Geomodeling - Visualizations")
+logger.info("=" * 70)
 
 plt.rcParams['font.family'] = 'serif'
 
 # ============================================================================
 # Generate Synthetic Drillhole Data
 # ============================================================================
-print("\nGenerating synthetic drillhole data...")
+logger.info("\nGenerating synthetic drillhole data...")
 
 np.random.seed(42)
 
@@ -76,7 +82,7 @@ for hole in range(n_holes):
         })
 
 samples = pd.DataFrame(synthetic_samples)
-print(f"✓ Generated {len(samples):,} synthetic samples")
+logger.info(f"✓ Generated {len(samples):,} synthetic samples")
 
 # ============================================================================
 # IDW Interpolation Function
@@ -92,7 +98,7 @@ def idw_interpolate(coords, values, query, k=16, power=2.0):
 # ============================================================================
 # Prepare Data and Train Model
 # ============================================================================
-print("Preparing features and training model...")
+logger.info("Preparing features and training model...")
 
 P = samples[['easting', 'northing', 'z']].values
 V = samples['grade'].values
@@ -122,12 +128,12 @@ residuals = V - idw_at_samples
 # Train model
 model = GradientBoostingRegressor(n_estimators=100, max_depth=4, learning_rate=0.05, random_state=42)
 model.fit(X_features, residuals)
-print("✓ Model trained")
+logger.info("✓ Model trained")
 
 # ============================================================================
 # Generate Block Model Grid
 # ============================================================================
-print("Generating block model grid...")
+logger.info("Generating block model grid...")
 
 nx, ny, nz = 40, 40, 10
 gx = np.linspace(P[:, 0].min(), P[:, 0].max(), nx)
@@ -137,11 +143,11 @@ gz = np.linspace(P[:, 2].min(), P[:, 2].max(), nz)
 G = np.stack(np.meshgrid(gx, gy, gz, indexing='ij'), axis=-1).reshape(-1, 3)
 
 # IDW baseline
-print("Computing IDW baseline...")
+logger.info("Computing IDW baseline...")
 idw_grid = idw_interpolate(P, V, G, k=16)
 
 # ML fusion
-print("Computing ML fusion...")
+logger.info("Computing ML fusion...")
 G_norm = scaler.transform(G)
 dists_grid, _ = tree.query(G, k=9)
 nn_grid = dists_grid[:, -1]
@@ -152,12 +158,12 @@ X_grid = np.column_stack([G_norm, nn_grid, depth_grid, poly_grid[:, 3:]])
 ml_resid = model.predict(X_grid)
 fusion_grid = idw_grid + ml_resid
 
-print(f"✓ Predicted {len(G):,} block grades")
+logger.info(f"✓ Predicted {len(G):,} block grades")
 
 # ============================================================================
 # Visualization 1: Horizontal Slice Comparison
 # ============================================================================
-print("\nGenerating grade comparison slice...")
+logger.info("\nGenerating grade comparison slice...")
 
 # Select mid-depth slice
 z_mid = np.median(gz)
@@ -199,12 +205,12 @@ plt.suptitle(f'Horizontal Slice at Z ≈ {z_mid:.0f}m', fontsize=14, y=1.02)
 plt.tight_layout()
 plt.savefig('29_ore_grade_comparison.png', dpi=300, bbox_inches='tight')
 plt.close()
-print("✓ Grade comparison saved")
+logger.info("✓ Grade comparison saved")
 
 # ============================================================================
 # Visualization 2: Grade Distribution Histogram
 # ============================================================================
-print("Generating grade distribution comparison...")
+logger.info("Generating grade distribution comparison...")
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
 
@@ -254,35 +260,35 @@ ax2.spines['bottom'].set_position(('outward', 5))
 plt.tight_layout()
 plt.savefig('29_ore_grade_distribution.png', dpi=300, bbox_inches='tight')
 plt.close()
-print("✓ Grade distribution saved")
+logger.info("✓ Grade distribution saved")
 
 # ============================================================================
 # Summary Statistics
 # ============================================================================
-print("\n" + "=" * 70)
-print("All visualizations generated successfully!")
-print("=" * 70)
-print("\nFiles created:")
-print("  - 29_ore_grade_comparison.png")
-print("  - 29_ore_grade_distribution.png")
+logger.info("\n" + "=" * 70)
+logger.info("All visualizations generated successfully!")
+logger.info("=" * 70)
+logger.info("\nFiles created:")
+logger.info("  - 29_ore_grade_comparison.png")
+logger.info("  - 29_ore_grade_distribution.png")
 
-print("\nBlock Model Statistics:")
-print(f"  Total blocks: {len(G):,}")
-print(f"  Grid dimensions: {nx} × {ny} × {nz}")
+logger.info("\nBlock Model Statistics:")
+logger.info(f"  Total blocks: {len(G):,}")
+logger.info(f"  Grid dimensions: {nx} × {ny} × {nz}")
 
-print("\nIDW Baseline:")
-print(f"  Mean grade: {idw_grid.mean():.3f} g/t")
-print(f"  Std dev: {idw_grid.std():.3f} g/t")
-print(f"  Min grade: {idw_grid.min():.3f} g/t")
-print(f"  Max grade: {idw_grid.max():.3f} g/t")
+logger.info("\nIDW Baseline:")
+logger.info(f"  Mean grade: {idw_grid.mean():.3f} g/t")
+logger.info(f"  Std dev: {idw_grid.std():.3f} g/t")
+logger.info(f"  Min grade: {idw_grid.min():.3f} g/t")
+logger.info(f"  Max grade: {idw_grid.max():.3f} g/t")
 
-print("\nML Fusion:")
-print(f"  Mean grade: {fusion_grid.mean():.3f} g/t")
-print(f"  Std dev: {fusion_grid.std():.3f} g/t")
-print(f"  Min grade: {fusion_grid.min():.3f} g/t")
-print(f"  Max grade: {fusion_grid.max():.3f} g/t")
+logger.info("\nML Fusion:")
+logger.info(f"  Mean grade: {fusion_grid.mean():.3f} g/t")
+logger.info(f"  Std dev: {fusion_grid.std():.3f} g/t")
+logger.info(f"  Min grade: {fusion_grid.min():.3f} g/t")
+logger.info(f"  Max grade: {fusion_grid.max():.3f} g/t")
 
-print("\nKey Insight:")
-print(f"  ML fusion preserves {(fusion_grid.std() / idw_grid.std() - 1) * 100:.1f}% more variance")
-print(f"  This better captures high-grade zones that IDW over-smooths")
+logger.info("\nKey Insight:")
+logger.info(f"  ML fusion preserves {(fusion_grid.std() / idw_grid.std() - 1) * 100:.1f}% more variance")
+logger.info(f"  This better captures high-grade zones that IDW over-smooths")
 
