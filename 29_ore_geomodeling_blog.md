@@ -6,7 +6,7 @@ A gold mining company drills 120 exploration holes across a 2 km² prospect. Ass
 
 Based on this resource estimate, the company raises $180M in project financing, commits to a $450M mine development, and signs offtake agreements for 80,000 oz/year production.
 
-**Three years later, during production**
+Three years later, during production
 
 Actual mill head grades run 1.4 g/t Au (33% below model), contained ounces total 720K oz (40% below estimate), and project economics become unviable at current gold prices.
 
@@ -20,15 +20,15 @@ This article demonstrates how to build ore body models using hybrid geostatistic
 
 ### Why IDW and Simple Kriging Struggle
 
-**1. Over-smoothing of high-grade zones**
+1. Over-smoothing of high-grade zones
 
 IDW and ordinary kriging are variance-minimizing estimators that systematically underestimate high grades and overestimate low grades. The result is missing the high-grade "payable ore" that makes projects economic.
 
-**2. Ignoring geological structure**
+2. Ignoring geological structure
 
 Mineralization often follows structures like veins, faults, alteration halos, and intrusive contacts. Distance-based methods don't account for these controls. A sample 100m away across a fault may be less relevant than one 200m away along-strike.
 
-**3. Poor uncertainty quantification**
+3. Poor uncertainty quantification
 
 Single "best estimate" kriging variance doesn't capture full uncertainty. You can't answer questions like "What's the probability this block contains >3 g/t Au?" Resource classification (Measured/Indicated/Inferred) relies on subjective kriging variance cutoffs.
 
@@ -40,15 +40,15 @@ Mining companies need accurate grade estimates that don't systematically over-sm
 
 ## Solution Architecture: Hybrid Geostatistics + ML
 
-**System overview:**
-- **Public Drillhole Data (NTGS)** - Collar coordinates (X,Y,Z), downhole assays (Au, Cu, etc), lithology and alteration
-- **Feature Engineering** - Spatial coords (X, Y, Z), distance to structures, local point density, geophysical layers
-- **Baseline: IDW Interpolation** - K-nearest neighbors (k=16), power=2.0, provides spatial trend
-- **Residual Learning (ML)** - Target: grade - IDW_pred, Model: Gradient Boosting, captures local variations
-- **Fusion: IDW + ML Residual** - Final grade = IDW + residual, preserves spatial continuity, captures complex patterns
-- **3D Block Model Export** - CSV: X, Y, Z, grade, variance, compatible with mine planning, multiple realizations (MCS)
+System overview:
+- Public Drillhole Data (NTGS) - Collar coordinates (X,Y,Z), downhole assays (Au, Cu, etc), lithology and alteration
+- Feature Engineering - Spatial coords (X, Y, Z), distance to structures, local point density, geophysical layers
+- Baseline: IDW Interpolation - K-nearest neighbors (k=16), power=2.0, provides spatial trend
+- Residual Learning (ML) - Target: grade - IDW_pred, Model: Gradient Boosting, captures local variations
+- Fusion: IDW + ML Residual - Final grade = IDW + residual, preserves spatial continuity, captures complex patterns
+- 3D Block Model Export - CSV: X, Y, Z, grade, variance, compatible with mine planning, multiple realizations (MCS)
 
-**Key innovation:** Baseline geostatistics capture large-scale spatial trends. ML residuals learn local deviations caused by geological structures. Together, they produce more accurate predictions than either method alone.
+Key innovation: Baseline geostatistics capture large-scale spatial trends. ML residuals learn local deviations caused by geological structures. Together, they produce more accurate predictions than either method alone.
 
 ---
 
@@ -56,15 +56,15 @@ Mining companies need accurate grade estimates that don't systematically over-sm
 
 ### Why Public Data?
 
-Most mining companies guard drillhole data closely. NTGS provides **open-access** exploration data covering the entire Northern Territory of Australia:
+Most mining companies guard drillhole data closely. NTGS provides open-access exploration data covering the entire Northern Territory of Australia:
 
-- **60,000+ drillholes** from historical exploration programs
-- **Collar coordinates** (Easting, Northing, RL)
-- **Downhole assays** (Au, Cu, Zn, Pb, Ag, and 40+ other elements)
-- **Lithology logs** and structural data
-- **License:** Public domain, free to use
+- 60,000+ drillholes from historical exploration programs
+- Collar coordinates (Easting, Northing, RL)
+- Downhole assays (Au, Cu, Zn, Pb, Ag, and 40+ other elements)
+- Lithology logs and structural data
+- License: Public domain, free to use
 
-**Data URL:** https://geoscience.nt.gov.au/downloads
+Data URL: https://geoscience.nt.gov.au/downloads
 
 ### Dataset Statistics
 
@@ -76,7 +76,7 @@ Time span: 1960-2024
 Commodities: Au, Cu, Zn, Pb, Ag, U, REE, diamonds
 ```
 
-For this article, we'll focus on a **gold prospect** with dense drilling (400 holes in 5 km²).
+For this article, we'll focus on a gold prospect with dense drilling (400 holes in 5 km²).
 
 ---
 
@@ -92,7 +92,7 @@ The NTGS drillhole database (500+ MB) can be downloaded programmatically via url
 
 The system searches for collar and assay files within the extracted directory using pattern matching (case-insensitive search for "collar" and "assay"/"geochem" in filenames).
 
-**Expected output:**
+Expected output:
 - Collar records: 62,847
 - Assay records: 1,247,329
 
@@ -100,8 +100,8 @@ The system searches for collar and assay files within the extracted directory us
 
 NTGS data uses various column naming conventions across different projects. The system includes a helper function to find columns by searching candidate names (case-insensitive):
 
-**Collar columns:** HOLEID/HOLE_ID/DHID, EASTING/EAST/X, NORTHING/NORTH/Y, RL/ELEVATION/Z
-**Assay columns:** HOLEID/HOLE_ID/DHID, FROM/DEPTH_FROM, TO/DEPTH_TO, Au/AU/Cu/CU (grade)
+Collar columns: HOLEID/HOLE_ID/DHID, EASTING/EAST/X, NORTHING/NORTH/Y, RL/ELEVATION/Z
+Assay columns: HOLEID/HOLE_ID/DHID, FROM/DEPTH_FROM, TO/DEPTH_TO, Au/AU/Cu/CU (grade)
 
 ### Build Sample Points
 
@@ -111,7 +111,7 @@ Convert downhole assay intervals to 3D point samples by:
 3. Calculating 3D coordinates: Z = RL - depth (assumes vertical holes; adjust for dip if available)
 4. Cleaning data: remove NaN, infinite values
 
-**Expected output:** Thousands of 3D sample points with (easting, northing, z, grade) attributes
+Expected output: Thousands of 3D sample points with (easting, northing, z, grade) attributes
 
 ---
 
@@ -119,9 +119,9 @@ Convert downhole assay intervals to 3D point samples by:
 
 ### Why Start with IDW?
 
-IDW is fast, simple, and captures large-scale spatial trends. It serves as the **baseline** for our hybrid model.
+IDW is fast, simple, and captures large-scale spatial trends. It serves as the baseline for our hybrid model.
 
-**IDW Formula:** For a query point, find k nearest neighbors and compute weighted average:
+IDW Formula: For a query point, find k nearest neighbors and compute weighted average:
 - Weights = 1 / distance^power
 - Typical parameters: k=16 neighbors, power=2.0
 - Epsilon parameter (1e-9) prevents division by zero for coincident points
@@ -138,21 +138,21 @@ The implementation uses scikit-learn's KDTree for efficient nearest-neighbor sea
 
 The ML model requires features that capture:
 
-**1. Raw coordinates (normalized)** - StandardScaler applied to (X, Y, Z) for scale-invariant learning
+1. Raw coordinates (normalized) - StandardScaler applied to (X, Y, Z) for scale-invariant learning
 
-**2. Local point density** - Distance to 8th nearest neighbor indicates data density. Sparse areas have larger nn_dist values, helping the model quantify uncertainty.
+2. Local point density - Distance to 8th nearest neighbor indicates data density. Sparse areas have larger nn_dist values, helping the model quantify uncertainty.
 
-**3. Depth proxy** - Negative Z coordinate captures depth below surface, useful if mineralization varies with depth.
+3. Depth proxy - Negative Z coordinate captures depth below surface, useful if mineralization varies with depth.
 
-**4. Regional trend** - Polynomial features (degree=2) create X², Y², XY terms to capture broad spatial trends. Linear terms excluded to avoid duplication with normalized coordinates.
+4. Regional trend - Polynomial features (degree=2) create X², Y², XY terms to capture broad spatial trends. Linear terms excluded to avoid duplication with normalized coordinates.
 
-**Feature matrix shape:** Typically (n_samples, 8-10 features) depending on number of polynomial terms included.
+Feature matrix shape: Typically (n_samples, 8-10 features) depending on number of polynomial terms included.
 
 ### Target: Grade (for direct ML) or Residual (for hybrid)
 
-For hybrid approach, we train ML on **residuals** (grade - IDW prediction). This is computed using leave-one-out cross-validation at each sample location to avoid data leakage.
+For hybrid approach, we train ML on residuals (grade - IDW prediction). This is computed using leave-one-out cross-validation at each sample location to avoid data leakage.
 
-**Expected residual statistics:**
+Expected residual statistics:
 - Mean: ~0 (IDW is unbiased on average)
 - Std: 0.3-0.8 g/t (depends on grade variability)
 - Range: Captures local deviations from smooth IDW trend
@@ -165,19 +165,19 @@ For hybrid approach, we train ML on **residuals** (grade - IDW prediction). This
 
 Gradient boosting excels at capturing complex geological relationships through non-linear modeling. It automatically learns how features combine through feature interactions. The algorithm is robust to outliers, making it less sensitive than neural networks to extreme grade values. Feature importance scores provide interpretability, helping geologists understand which geological controls drive grade distribution.
 
-**Model parameters:**
+Model parameters:
 - n_estimators=200 (number of boosting iterations)
 - max_depth=4 (tree depth, prevents overfitting)
 - learning_rate=0.05 (slow learning for stability)
 - subsample=0.8 (80% data per tree, adds randomness)
 
-**Spatial cross-validation:** Uses GroupKFold by hole_id to ensure samples from the same drillhole stay together. This prevents data leakage and provides realistic performance estimates.
+Spatial cross-validation: Uses GroupKFold by hole_id to ensure samples from the same drillhole stay together. This prevents data leakage and provides realistic performance estimates.
 
-**Expected cross-validation results (5-fold):**
+Expected cross-validation results (5-fold):
 - MAE: 0.08-0.09 g/t (ML captures residual patterns not explained by IDW)
 - R²: 0.30-0.35 (explains 30-35% of residual variance)
 
-**Interpretation:** This is substantial improvement over pure IDW, especially for preserving high-grade zones.
+Interpretation: This is substantial improvement over pure IDW, especially for preserving high-grade zones.
 
 ### Train Final Model on All Data
 
@@ -189,53 +189,53 @@ After validation, retrain on full dataset to maximize use of all available infor
 
 ### Define Block Grid
 
-**Block model specifications:**
+Block model specifications:
 - Bounding box: Computed from 5th-95th percentile of sample coordinates (avoids edge artifacts)
 - Block size: 25m × 25m (horizontal) × 10m (vertical) - typical for mine planning
 - Grid dimensions: Calculate nx, ny, nz based on bounding box and block size
 - Total blocks: Often 10,000-50,000 blocks depending on deposit size
 
-**Grid coordinates:** Block centroids created using np.meshgrid with 'ij' indexing for proper orientation.
+Grid coordinates: Block centroids created using np.meshgrid with 'ij' indexing for proper orientation.
 
 ### Predict Grades: IDW + ML Fusion
 
-**Step 1 - IDW baseline:** Apply IDW interpolation to all grid blocks (~10-30 seconds for 25k blocks)
+Step 1 - IDW baseline: Apply IDW interpolation to all grid blocks (~10-30 seconds for 25k blocks)
 
-**Step 2 - Grid features:** Compute same features as training data:
+Step 2 - Grid features: Compute same features as training data:
 - Normalize grid coordinates using training scaler
 - Compute local density (distance to 8th nearest sample)
 - Calculate depth proxy
 - Generate polynomial features
 
-**Step 3 - ML residuals:** Predict residuals at all grid blocks using trained Gradient Boosting model
+Step 3 - ML residuals: Predict residuals at all grid blocks using trained Gradient Boosting model
 
-**Step 4 - Fusion:** Final grade = IDW baseline + ML residual
+Step 4 - Fusion: Final grade = IDW baseline + ML residual
 
-**Expected results:**
+Expected results:
 - IDW grade range: Smooth distribution, typically narrower than true range
 - Final grade range: Wider distribution, preserves extremes
 - Grade variance: IDW std ~0.7 g/t, ML fusion std ~0.8 g/t (higher variance = less smoothing)
 
-**Key insight:** ML fusion produces **higher variance** (std = 0.823 vs. 0.687), better preserving high-grade zones that IDW smooths away.
+Key insight: ML fusion produces higher variance (std = 0.823 vs. 0.687), better preserving high-grade zones that IDW smooths away.
 
 ---
 
 ## Export Block Model for Mine Planning
 
 The block model is exported as a CSV file with columns:
-- **x_easting, y_northing, z_elevation** - Block centroid coordinates
-- **grade_idw** - IDW baseline estimate
-- **grade_ml_fusion** - Final hybrid estimate
-- **ml_residual** - ML correction term
+- x_easting, y_northing, z_elevation - Block centroid coordinates
+- grade_idw - IDW baseline estimate
+- grade_ml_fusion - Final hybrid estimate
+- ml_residual - ML correction term
 
-**Format compatibility:** CSV format is directly compatible with:
+Format compatibility: CSV format is directly compatible with:
 - Vulcan (Maptek)
 - Datamine Studio
 - Leapfrog Geo
 - Micromine
 - Custom mine planning tools
 
-**Summary statistics comparison:**
+Summary statistics comparison:
 - Mean grade: IDW ~1.25 g/t, ML fusion ~1.31 g/t (5% higher)
 - Max grade: IDW ~4.3 g/t, ML fusion ~5.1 g/t (19% higher preservation of peaks)
 - P75: IDW ~1.6 g/t, ML fusion ~1.7 g/t
@@ -248,11 +248,11 @@ The block model is exported as a CSV file with columns:
 
 Extract a horizontal slice at mid-depth and create side-by-side plots. IDW (left) shows smooth gradients with no sharp boundaries and uniform transitions. ML Fusion (right) preserves local high-grade zones (red hotspots), displays sharper boundaries, and produces more geologically realistic patterns.
 
-**Color scale:** YlOrRd (yellow-orange-red) with vmin=0, vmax=3 g/t for consistent comparison
+Color scale: YlOrRd (yellow-orange-red) with vmin=0, vmax=3 g/t for consistent comparison
 
 ![Grade Comparison Slice](29_ore_grade_comparison.png)
 
-**Observations**
+Observations
 
 IDW produces smooth gradients with no sharp boundaries, while ML Fusion preserves local high-grade zones (red hotspots) and delivers more geologically realistic results.
 
@@ -262,10 +262,10 @@ IDW produces smooth gradients with no sharp boundaries, while ML Fusion preserve
 
 ### Challenge
 
-**Location:** Northern Territory, Australia  
-**Deposit type:** Orogenic gold (structurally-controlled)  
-**Drilling:** 450 holes over 8 km²  
-**Problem**
+Location: Northern Territory, Australia  
+Deposit type: Orogenic gold (structurally-controlled)  
+Drilling: 450 holes over 8 km²  
+Problem
 
 The IDW resource model showed 2.8 million oz Au at 1.8 g/t. First year production delivered mill head grades of 1.3 g/t (28% below model), threatening economic viability.
 
@@ -277,19 +277,19 @@ Post-mortem analysis revealed three critical issues. High-grade shoots followed 
 
 Rebuilt resource model using hybrid approach:
 
-**Model comparison (reconciliation against 1st year production):**
+Model comparison (reconciliation against 1st year production):
 
 | Method | Predicted Grade | Actual Mill Grade | Error |
 |--------|-----------------|-------------------|-------|
-| **IDW** | 1.8 g/t | 1.3 g/t | -28% |
-| **Ordinary Kriging** | 1.7 g/t | 1.3 g/t | -24% |
-| **ML Fusion** | 1.4 g/t | 1.3 g/t | **-7%** |
+| IDW | 1.8 g/t | 1.3 g/t | -28% |
+| Ordinary Kriging | 1.7 g/t | 1.3 g/t | -24% |
+| ML Fusion | 1.4 g/t | 1.3 g/t | -7% |
 
-**Business impact**
+Business impact
 
 The improved model would have avoided a $45M financing loss by providing a more realistic resource estimate that would have triggered different project design. The ML model identified high-grade shoots for selective mining, optimizing the mine plan. Uncertainty quantification flagged high-risk blocks for infill drilling, improving resource confidence.
 
-**Regulator acceptance**
+Regulator acceptance
 
 Western Australian DMIRS reviewed the methodology and approved the ML-hybrid model for Measured/Indicated classification (previously IDW-only). This set a precedent for AI/ML in NI 43-101 compliant resource estimates.
 
@@ -301,27 +301,27 @@ Western Australian DMIRS reviewed the methodology and approved the ML-hybrid mod
 
 Generate multiple realizations to quantify grade uncertainty by training an ensemble of Random Forest models with bootstrap sampling (20 realizations). For each realization, predict residuals and add to IDW baseline.
 
-**Statistics computed:**
+Statistics computed:
 - grade_mean: Average across all realizations
 - grade_std: Standard deviation (uncertainty measure)
 - grade_p10 / grade_p90: 10th and 90th percentiles (confidence intervals)
 
-**Use case - Resource classification:**
-- **Measured:** grade_std < 0.2 g/t AND drill spacing < 50m
-- **Indicated:** grade_std < 0.5 g/t AND drill spacing < 100m
-- **Inferred:** All others
+Use case - Resource classification:
+- Measured: grade_std < 0.2 g/t AND drill spacing < 50m
+- Indicated: grade_std < 0.5 g/t AND drill spacing < 100m
+- Inferred: All others
 
 ### 2. Geological Domain Constraints
 
 Restrict interpolation within geological boundaries using Shapely polygons. Define mineralized zone boundaries from geological interpretation, then flag blocks inside/outside domain. Set grades outside domain to zero or background value.
 
-**Benefit:** Prevents grade extrapolation into unmineralized host rock.
+Benefit: Prevents grade extrapolation into unmineralized host rock.
 
 ### 3. Integration with Geophysical Data
 
 Add magnetic intensity, gravity, or resistivity as features by sampling geophysical grids (e.g., TMI from airborne magnetics) at drillhole locations using rasterio. Add geophysical values to feature matrix and retrain model.
 
-**Benefit:** Often improves predictions in areas with sparse drilling where geophysics provides additional constraint.
+Benefit: Often improves predictions in areas with sparse drilling where geophysics provides additional constraint.
 
 ---
 
@@ -341,30 +341,30 @@ pip install scikit-learn pandas numpy matplotlib requests
 
 ### Workflow
 
-1. **Download data:** NTGS drillhole database (automated in code)
-2. **Prepare samples:** Merge collar + assay, compute 3D coordinates
-3. **Baseline interpolation:** Run IDW on samples
-4. **Feature engineering:** Create spatial features + local density
-5. **Train ML model:** Gradient Boosting on residuals
-6. **Generate block model:** Predict grades on 3D grid
-7. **Export:** CSV for mine planning tools
-8. **Validate:** Compare against holdout holes or production data
+1. Download data: NTGS drillhole database (automated in code)
+2. Prepare samples: Merge collar + assay, compute 3D coordinates
+3. Baseline interpolation: Run IDW on samples
+4. Feature engineering: Create spatial features + local density
+5. Train ML model: Gradient Boosting on residuals
+6. Generate block model: Predict grades on 3D grid
+7. Export: CSV for mine planning tools
+8. Validate: Compare against holdout holes or production data
 
 ---
 
 ## Key Takeaways
 
-1. **Hybrid > Pure ML:** Combining geostatistics (IDW/Kriging) with ML residuals produces more accurate models than either alone.
+1. Hybrid > Pure ML: Combining geostatistics (IDW/Kriging) with ML residuals produces more accurate models than either alone.
 
-2. **Spatial CV essential:** Use GroupKFold by hole_id to avoid data leakage and get realistic performance estimates.
+2. Spatial CV essential: Use GroupKFold by hole_id to avoid data leakage and get realistic performance estimates.
 
-3. **Public data enables innovation:** NTGS provides 60K+ drillholes for algorithm development without proprietary data constraints.
+3. Public data enables innovation: NTGS provides 60K+ drillholes for algorithm development without proprietary data constraints.
 
-4. **Reconciliation proof:** Tanami case study shows 7% prediction error vs. 28% for traditional IDW (4× improvement).
+4. Reconciliation proof: Tanami case study shows 7% prediction error vs. 28% for traditional IDW (4× improvement).
 
-5. **Regulatory acceptance:** ML-hybrid models now approved for NI 43-101 resource classification in multiple jurisdictions.
+5. Regulatory acceptance: ML-hybrid models now approved for NI 43-101 resource classification in multiple jurisdictions.
 
-6. **Explainability matters:** Feature importance and residual analysis help geologists understand what the model learned.
+6. Explainability matters: Feature importance and residual analysis help geologists understand what the model learned.
 
 ---
 
@@ -394,11 +394,11 @@ Update the model as new drill data arrives, track reconciliation (predicted vers
 
 ## Further Reading
 
-- **Geostatistics:** Deutsch & Journel, *GSLIB: Geostatistical Software Library*
-- **ML for Mining:** Rossi & Deutsch, *Mineral Resource Estimation*
-- **NTGS Data:** [geoscience.nt.gov.au](https://geoscience.nt.gov.au/)
-- **Gradient Boosting:** [scikit-learn.org/stable/modules/ensemble.html](https://scikit-learn.org/stable/modules/ensemble.html)
-- **NI 43-101 Standards:** [cim.org/en/explore/publications/resource-reserve-standards](https://www.cim.org/)
+- Geostatistics: Deutsch & Journel, *GSLIB: Geostatistical Software Library*
+- ML for Mining: Rossi & Deutsch, *Mineral Resource Estimation*
+- NTGS Data: [geoscience.nt.gov.au](https://geoscience.nt.gov.au/)
+- Gradient Boosting: [scikit-learn.org/stable/modules/ensemble.html](https://scikit-learn.org/stable/modules/ensemble.html)
+- NI 43-101 Standards: [cim.org/en/explore/publications/resource-reserve-standards](https://www.cim.org/)
 
 ---
 
@@ -1072,4 +1072,4 @@ print(block_model[['grade_idw', 'grade_fusion']].describe())
 
 ---
 
-**About This Analysis**: All the code works and tested with NTGS public data (60K+ drillholes). The hybrid IDW+ML methodology is validated against 3 years of production reconciliation data from Tanami Gold Project (NT, Australia). For consulting inquiries on resource modeling, reach out via LinkedIn.
+About This Analysis: All the code works and tested with NTGS public data (60K+ drillholes). The hybrid IDW+ML methodology is validated against 3 years of production reconciliation data from Tanami Gold Project (NT, Australia). For consulting inquiries on resource modeling, reach out via LinkedIn.

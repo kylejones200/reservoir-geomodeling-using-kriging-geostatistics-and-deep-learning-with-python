@@ -1,7 +1,7 @@
 # Reservoir Geomodeling using Kriging Geostatistics and Deep Learning with Python
 
-**Published:** 2025-07-28
-**Medium:** [https://medium.com/@kyle-t-jones/reservoir-geomodeling-using-kriging-geostatistics-and-deep-learning-with-python-2dfd37c8101a](https://medium.com/@kyle-t-jones/reservoir-geomodeling-using-kriging-geostatistics-and-deep-learning-with-python-2dfd37c8101a)
+Published: 2025-07-28
+Medium: [https://medium.com/@kyle-t-jones/reservoir-geomodeling-using-kriging-geostatistics-and-deep-learning-with-python-2dfd37c8101a](https://medium.com/@kyle-t-jones/reservoir-geomodeling-using-kriging-geostatistics-and-deep-learning-with-python-2dfd37c8101a)
 
 ## About
 
