@@ -39,9 +39,7 @@ from tda_utils import setup_tufte_plot, TufteColors
 
 
 
-logger.info("=" * 70)
 logger.info("Blog 29: Ore Body Geomodeling - Visualizations")
-logger.info("=" * 70)
 
 plt.rcParams['font.family'] = 'serif'
 
@@ -265,9 +263,7 @@ logger.info("✓ Grade distribution saved")
 # ============================================================================
 # Summary Statistics
 # ============================================================================
-logger.info("\n" + "=" * 70)
-logger.info("All visualizations generated successfully!")
-logger.info("=" * 70)
+logger.info("=== All visualizations generated successfully! ===")
 logger.info("\nFiles created:")
 logger.info("  - 29_ore_grade_comparison.png")
 logger.info("  - 29_ore_grade_distribution.png")
