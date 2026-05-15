@@ -24,6 +24,7 @@ from scipy.ndimage import gaussian_filter
 
 
 from pathlib import Path
+np.random.seed(42)
 logger.info("Blog 29: Ore Body Geomodeling - Visualizations")
 
 
@@ -32,7 +33,6 @@ logger.info("Blog 29: Ore Body Geomodeling - Visualizations")
 # ============================================================================
 logger.info("\nGenerating synthetic drillhole data...")
 
-np.random.seed(42)
 
 n_holes = 100
 n_samples_per_hole = 30
