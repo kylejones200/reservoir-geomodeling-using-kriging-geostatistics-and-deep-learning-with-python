@@ -1,5 +1,3 @@
-import sys
-import os
 
 import logging
 logging.basicConfig(
@@ -19,11 +17,9 @@ import matplotlib.pyplot as plt
 from sklearn.neighbors import KDTree
 from sklearn.preprocessing import StandardScaler, PolynomialFeatures
 from sklearn.ensemble import GradientBoostingRegressor
-from scipy.ndimage import gaussian_filter
 
 
 
-from pathlib import Path
 np.random.seed(42)
 logger.info("Blog 29: Ore Body Geomodeling - Visualizations")
 
@@ -270,5 +266,5 @@ logger.info(f"  Max grade: {fusion_grid.max():.3f} g/t")
 
 logger.info("\nKey Insight:")
 logger.info(f"  ML fusion preserves {(fusion_grid.std() / idw_grid.std() - 1) * 100:.1f}% more variance")
-logger.info(f"  This better captures high-grade zones that IDW over-smooths")
+logger.info("  This better captures high-grade zones that IDW over-smooths")
 
