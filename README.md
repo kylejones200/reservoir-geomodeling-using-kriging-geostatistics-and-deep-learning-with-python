@@ -11,14 +11,7 @@ Reservoir geomodeling has long depended on interpolation methods that fail to ca
 
 Reservoir complexity drives cost. Studies by SPE show that 60 percent of field development decisions hinge on models with limited data coverage and subjective interpretation. At the same time, exploration budgets have tightened, making each well placement decision more consequential. According to Rystad Energy, average offshore well costs now exceed $80 million. Small improvements in model fidelity can translate into tens of millions in value per well.
 
-## About
 
-Place the code for this article in this repository.
-The original article export is saved as `article.md`.
-
-## Files
-
-Add your `.ipynb`, `.py`, `.yaml`, `.js`, `.ts`, or other project files here.
 
 ## Disclaimer
 
