@@ -2,6 +2,7 @@ import logging
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.neighbors import KDTree
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
@@ -155,8 +156,40 @@ def idw_interpolate(coords, values, query, k=16, power=2.0):
     return (values[idx] * w).sum(axis=1)
 
 
+def generate_synthetic_samples() -> pd.DataFrame:
+    logger.info("Generating synthetic drillhole data for demo...")
+    rng = np.random.default_rng(42)
+    n_holes = 100
+    n_samples_per_hole = 30
+    synthetic_samples = []
+    for hole in range(n_holes):
+        e_base = 400000 + rng.uniform(0, 2000)
+        n_base = 7500000 + rng.uniform(0, 2000)
+        rl_base = 300 + rng.normal(0, 10)
+        for sample in range(n_samples_per_hole):
+            depth = sample * 5
+            dist_to_center = np.sqrt((e_base - 401000) ** 2 + (n_base - 7501000) ** 2)
+            grade_base = 2.0 * np.exp(-dist_to_center / 500) + 0.3
+            grade = grade_base * (1 + 0.3 * np.sin(depth / 20)) + rng.normal(0, 0.2)
+            grade = np.clip(grade, 0.01, 10.0)
+            synthetic_samples.append(
+                {
+                    "hole_id": f"DDH{hole:03d}",
+                    "easting": e_base + rng.normal(0, 2),
+                    "northing": n_base + rng.normal(0, 2),
+                    "rl": rl_base,
+                    "depth_mid": depth,
+                    "z": rl_base - depth,
+                    "grade": grade,
+                }
+            )
+    samples_df = pd.DataFrame(synthetic_samples)
+    logger.info("Generated %s synthetic samples", f"{len(samples_df):,}")
+    return samples_df
+
+
 def info() -> None:
-    global P, V, X_features, poly, scaler, tree
+    global P, V, X_features, poly, samples, scaler, tree
     logger.info("Preparing features and training model...")
     P = samples[["easting", "northing", "z"]].values
     V = samples["grade"].values
@@ -215,6 +248,8 @@ def prepare_idw_grid() -> None:
 
 
 def main() -> None:
+    global samples
+    samples = generate_synthetic_samples()
     info()
     prepare_idw_at_samples()
     prepare_idw_grid()
